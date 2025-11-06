@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Luck Drop Chance Calculator</title>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0a1f2e, #144d63);
+      color: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .card {
+      background: #102c3a;
+      padding: 28px;
+      border-radius: 14px;
+      box-shadow: 0 0 35px rgba(0,150,220,0.35);
+      width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 10px;
+      border: 1px solid #3a3a3f;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #153544;
+      color: #f5f5f5;
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+    input:focus {
+      border-color: #888;
+      box-shadow: 0 0 4px rgba(0,0,0,0.15);
+      outline: none;
+    }
+    label {
+      font-size: 14px;
+      display: block;
+    }
+    #result {
+      font-weight: 600;
+      text-align: center;
+    }
+    button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #0073ff, #00b7ff);
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    button:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      height: 4px;
+      border-radius: 4px;
+      background: #1d6b8a;
+      outline: none;
+      margin-top: -2px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #4fd2ff;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(0,183,255,0.6);
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: #444;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #222;
+      cursor: pointer;
+    }
+.fish-input::placeholder { color: #6fb7ff55; }
+.fish-input { opacity: 1 !important; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1 style="margin-bottom:16px; font-size:18px; text-align:center;">Luck Drop Chance Calculator</h1>
+    <label>Fish Rarity (format 1/X):</label>
+    <input id="baseInput" type="text" placeholder="input here 1/X" value="" class="fish-input" />
+
+    <label>Luck (%):</label>
+    <input id="luckInput" type="text" value="1,000" />
+    <input id="luckSlider" type="range" min="1000" max="100000" value="1390" style="width:100%;" />
+
+    <button onclick="calculate()">Calculate</button>
+    <div id="result"></div>
+  </div>
+
+  <script>
+const baseInput = document.getElementById('baseInput');
+const luckInput = document.getElementById('luckInput');
+const luckSlider = document.getElementById('luckSlider');
+const result = document.getElementById('result');
+
+function parseDenominator(value) {
+  let v = value.replace(/1\//i, '').trim().toUpperCase();
+  if (!v) return null;
+  const m = v.match(/^(\d+(?:\.\d+)?)([KM])?$/);
+  if (!m) return null;
+  let num = parseFloat(m[1]);
+  const suf = m[2];
+  if (suf === 'K') num *= 1000;
+  if (suf === 'M') num *= 1000000;
+  return isNaN(num) || num <= 0 ? null : num;
+}
+
+function updateUI() {
+  const denom = parseDenominator(baseInput.value);
+
+  if (!baseInput.value.trim()) {
+    result.innerText = 'Masukan Fish Rarity';
+    luckSlider.disabled = true;
+    return;
+  }
+  if (!denom) {
+    result.innerText = 'Format base chance harus 1/X';
+    luckSlider.disabled = true;
+    return;
+  }
+
+  luckSlider.disabled = false;
+  luckSlider.max = denom * 100;
+
+  const luck = parseFloat(luckInput.value.replace(/,/g, '')) || 0;
+  const chance = (1 / denom) * (luck / 100);
+  const pct = chance * 100;
+  const oneIn = chance > 0 ? (1 / chance) : Infinity;
+
+  result.innerText = `Chance: ${pct.toFixed(6)}% (≈ 1 : ${Math.round(oneIn)})`;
+}
+
+function formatLuckInput() {
+  let raw = luckInput.value.replace(/[^0-9]/g, '');
+  if (!raw) return;
+  luckInput.value = Number(raw).toLocaleString('en-US');
+}
+
+baseInput.addEventListener('input', () => {
+  let v = baseInput.value.trim().toUpperCase();
+  if (v === '') {
+    baseInput.value = '';
+    updateUI();
+    return;
+  }
+  if (v.startsWith('1/')) v = v.slice(2);
+  const quickMatch = v.match(/^(\d+(?:\.\d+)?)([KM])?$/);
+  if (quickMatch) {
+    baseInput.value = '1/' + quickMatch[1] + (quickMatch[2] || '');
+  } else {
+    const parts = v.split('/');
+    baseInput.value = parts.length > 1 ? '1/' + parts[1] : '1/' + v;
+  }
+  updateUI();
+});
+
+luckInput.addEventListener('input', () => {
+  formatLuckInput();
+  luckSlider.value = luckInput.value.replace(/,/g, '');
+  updateUI();
+});
+
+luckSlider.addEventListener('input', () => {
+  luckInput.value = Number(luckSlider.value).toLocaleString('en-US');
+  updateUI();
+});
+
+function calculate() { updateUI(); }
+</script>
+</body>
+</html>
